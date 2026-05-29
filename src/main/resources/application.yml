@@ -1,0 +1,113 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /lock-service
+
+spring:
+  application:
+    name: distributed-lock-service
+
+redis:
+  mode: single
+  single:
+    address: redis://127.0.0.1:6379
+    password:
+    database: 0
+  cluster:
+    nodes:
+      - redis://127.0.0.1:7001
+      - redis://127.0.0.1:7002
+      - redis://127.0.0.1:7003
+    password:
+    scan-interval: 1000
+    retry-attempts: 3
+    retry-interval: 1500
+  pool:
+    min-idle: 5
+    max-idle: 20
+    max-active: 50
+    max-wait: 3000
+
+lock:
+  default-wait-time: 3
+  default-lease-time: 30
+  time-unit: SECONDS
+  enable-auto-renew: true
+  renew-thread-pool-size: 10
+  max-renew-count: 10
+  max-lock-duration-seconds: 300
+  heartbeat-timeout-seconds: 60
+  renew-check-interval-ms: 5000
+  cleanup-interval-ms: 10000
+  enable-double-check: true
+
+  security:
+    enable-core-lock-protection: true
+    core-lock-patterns:
+      - "order:pay:*"
+      - "inventory:deduct:*"
+      - "account:transfer:*"
+      - "trade:settle:*"
+    enable-force-unlock-protection: true
+    allow-force-unlock-roles:
+      - "admin"
+      - "superadmin"
+    max-force-unlock-per-hour: 5
+
+  group:
+    enable-group-management: true
+    groups:
+      - groupId: trade
+        groupName: 交易业务线
+        description: 订单、支付、结算相关锁
+        lockPrefix: "order:"
+        enabled: true
+        allowed-apps:
+          - trade-app
+          - payment-app
+      - groupId: inventory
+        groupName: 库存业务线
+        description: 库存扣减、调拨相关锁
+        lockPrefix: "inventory:"
+        enabled: true
+        allowed-apps:
+          - inventory-app
+          - wms-app
+      - groupId: account
+        groupName: 账户业务线
+        description: 账户、资金相关锁
+        lockPrefix: "account:"
+        enabled: true
+        allowed-apps:
+          - account-app
+          - finance-app
+      - groupId: user
+        groupName: 用户业务线
+        description: 用户、登录相关锁
+        lockPrefix: "user:"
+        enabled: true
+        allowed-apps:
+          - user-app
+          - auth-app
+
+auth:
+  enabled: true
+  api-keys:
+    - appId: default-app
+      apiKey: default-key-123456
+      enabled: true
+    - appId: trade-app
+      apiKey: trade-key-789012
+      enabled: true
+    - appId: inventory-app
+      apiKey: inventory-key-345678
+      enabled: true
+    - appId: account-app
+      apiKey: account-key-901234
+      enabled: true
+
+logging:
+  level:
+    com.distributed.lock: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
